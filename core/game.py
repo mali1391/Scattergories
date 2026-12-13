@@ -41,11 +41,15 @@ def random_letter() -> str:
     return random.choice(PERSIAN_LETTERS)
 
 
-def valid_answer(answer: Optional[str], letter: str) -> bool:
-    """Return True when an answer starts with the selected letter."""
-    answer = (answer or "").strip()
-    letter = (letter or "").strip()
-    return bool(answer and letter) and answer[0].casefold() == letter[0].casefold()
+def validate_answers(self, answers: Dict[str, str]) -> Dict[str, str]:
+    if self.current_round is None:
+        raise RuntimeError("Start a round before submitting answers.")
+
+    return {
+        category: str(answers.get(category, "") or "").strip()
+        for category in self.current_round.categories
+        if str(answers.get(category, "") or "").strip()
+    }
 
 
 @dataclass
@@ -94,9 +98,7 @@ class EsmFamilGame:
             raise ValueError("At least one category is required.")
         self.categories = cleaned
 
-    def add_player(
-        self, player_id: str, name: str, is_host: bool = False
-    ) -> Player:
+    def add_player(self, player_id: str, name: str, is_host: bool = False) -> Player:
         """Add or update a player."""
         clean_name = str(name).strip()
         if not player_id or not clean_name:
@@ -146,9 +148,7 @@ class EsmFamilGame:
                 accepted[category] = answer
         return accepted
 
-    def submit_answers(
-        self, player_id: str, answers: Dict[str, str]
-    ) -> Dict[str, str]:
+    def submit_answers(self, player_id: str, answers: Dict[str, str]) -> Dict[str, str]:
         """Save a player's valid answers and mark invalid ones as rejected."""
         if self.current_round is None:
             raise RuntimeError("Start a round before submitting answers.")
@@ -184,7 +184,4 @@ class EsmFamilGame:
 
     def get_scores(self) -> Dict[str, int]:
         """Return the current scores."""
-        return {
-            player_id: player.score
-            for player_id, player in self.players.items()
-        }
+        return {player_id: player.score for player_id, player in self.players.items()}

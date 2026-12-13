@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
     QListWidget, QFormLayout, QGroupBox, QTableWidget, QTableWidgetItem,
     QHeaderView, QInputDialog
 )
-from core.game import make_room_code, random_letter, DEFAULT_CATEGORIES, valid_answer
+from core.game import make_room_code, random_letter, DEFAULT_CATEGORIES 
 from networking.host import HostServer
 from networking.client import GameClient
 
@@ -302,9 +302,6 @@ class MainWindow(QMainWindow):
         data = {}
         for cat in self.categories:
             value = self.inputs[cat].text().strip()
-            if value and not valid_answer(value, self.letter):
-                QMessageBox.warning(self, "پاسخ نامعتبر", f"پاسخ «{value}» باید با حرف «{self.letter}» شروع شود.")
-                return
             data[cat] = value
         if self.is_host:
             self.answers["HOST"] = data
