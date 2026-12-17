@@ -41,15 +41,11 @@ def random_letter() -> str:
     return random.choice(PERSIAN_LETTERS)
 
 
-def validate_answers(self, answers: Dict[str, str]) -> Dict[str, str]:
-    if self.current_round is None:
-        raise RuntimeError("Start a round before submitting answers.")
-
-    return {
-        category: str(answers.get(category, "") or "").strip()
-        for category in self.current_round.categories
-        if str(answers.get(category, "") or "").strip()
-    }
+def valid_answer(answer: Optional[str], letter: str) -> bool:
+    """Return True when an answer starts with the selected letter."""
+    answer = (answer or "").strip()
+    letter = (letter or "").strip()
+    return bool(answer and letter) and answer[0].casefold() == letter[0].casefold()
 
 
 @dataclass
@@ -76,6 +72,7 @@ class EsmFamilGame:
     """Game rules and state, independent from the GUI and networking layer."""
 
     def __init__(self, categories: Optional[Iterable[str]] = None):
+        """Initialize the game with cleaned categories and empty player and round state."""
         self.categories = self._clean_categories(
             categories if categories is not None else DEFAULT_CATEGORIES
         )
@@ -84,6 +81,7 @@ class EsmFamilGame:
 
     @staticmethod
     def _clean_categories(categories: Iterable[str]) -> List[str]:
+        """Convert category values to clean strings and remove blanks and duplicates."""
         cleaned = []
         for category in categories:
             value = str(category).strip()
@@ -98,7 +96,9 @@ class EsmFamilGame:
             raise ValueError("At least one category is required.")
         self.categories = cleaned
 
-    def add_player(self, player_id: str, name: str, is_host: bool = False) -> Player:
+    def add_player(
+        self, player_id: str, name: str, is_host: bool = False
+    ) -> Player:
         """Add or update a player."""
         clean_name = str(name).strip()
         if not player_id or not clean_name:
@@ -148,7 +148,9 @@ class EsmFamilGame:
                 accepted[category] = answer
         return accepted
 
-    def submit_answers(self, player_id: str, answers: Dict[str, str]) -> Dict[str, str]:
+    def submit_answers(
+        self, player_id: str, answers: Dict[str, str]
+    ) -> Dict[str, str]:
         """Save a player's valid answers and mark invalid ones as rejected."""
         if self.current_round is None:
             raise RuntimeError("Start a round before submitting answers.")
@@ -184,4 +186,7 @@ class EsmFamilGame:
 
     def get_scores(self) -> Dict[str, int]:
         """Return the current scores."""
-        return {player_id: player.score for player_id, player in self.players.items()}
+        return {
+            player_id: player.score
+            for player_id, player in self.players.items()
+        }
