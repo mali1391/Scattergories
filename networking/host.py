@@ -1,9 +1,13 @@
+"""TCP host implementation used to manage guest connections in a room."""
+
 import socket
 import threading
 from networking.protocol import encode, decode_line
 
 class HostServer:
+    """Accept guest connections and relay game messages for the room host."""
     def __init__(self, room_code, on_message, on_status, port=45821):
+        """Initialize room settings, callbacks, client storage, and thread synchronization."""
         self.room_code = room_code
         self.on_message = on_message
         self.on_status = on_status
@@ -14,6 +18,7 @@ class HostServer:
         self.running = False
 
     def start(self):
+        """Bind and listen on the configured TCP port, then start accepting guests."""
         self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.server.bind(("0.0.0.0", self.port))
@@ -22,6 +27,7 @@ class HostServer:
         threading.Thread(target=self._accept, daemon=True).start()
 
     def _accept(self):
+        """Accept incoming TCP connections and give each connection its own handler thread."""
         while self.running:
             try:
                 sock, addr = self.server.accept()
@@ -30,6 +36,7 @@ class HostServer:
                 break
 
     def _client(self, sock, addr):
+        """Authenticate a joining guest, process its messages, and clean up on disconnect."""
         player_id = None
         file = sock.makefile("rb")
         try:
@@ -71,6 +78,7 @@ class HostServer:
                 pass
 
     def broadcast(self, message):
+        """Send one encoded message to every currently connected guest."""
         payload = encode(message)
         with self.lock:
             clients = list(self.clients.items())
@@ -85,6 +93,7 @@ class HostServer:
                 self.clients.pop(pid, None)
 
     def send_to(self, player_id, message):
+        """Send one encoded message to a specific connected guest."""
         with self.lock:
             item = self.clients.get(player_id)
         if item:
@@ -94,10 +103,12 @@ class HostServer:
                 pass
 
     def get_players(self):
+        """Return a snapshot of the IDs and names of connected guests."""
         with self.lock:
             return [{"id": pid, "name": item["name"]} for pid, item in self.clients.items()]
 
     def stop(self):
+        """Stop accepting connections and close all connected guest sockets."""
         self.running = False
         try:
             self.server.close()
