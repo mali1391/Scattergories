@@ -1,3 +1,5 @@
+"""Main PySide6 interface for creating, joining, and playing Esm-Famil rooms."""
+
 import socket
 from PySide6.QtCore import Qt, Signal, QObject
 from PySide6.QtWidgets import (
@@ -6,16 +8,20 @@ from PySide6.QtWidgets import (
     QListWidget, QFormLayout, QGroupBox, QTableWidget, QTableWidgetItem,
     QHeaderView, QInputDialog
 )
-from core.game import make_room_code, random_letter, DEFAULT_CATEGORIES 
+from core.game import make_room_code, random_letter, DEFAULT_CATEGORIES, valid_answer
 from networking.host import HostServer
 from networking.client import GameClient
 
 class Bridge(QObject):
+    """Carry networking callbacks safely into the Qt GUI event system."""
     message = Signal(dict)
     status = Signal()
 
 class MainWindow(QMainWindow):
+    """Provide the graphical interface and coordinate game and network events."""
+
     def __init__(self):
+        """Initialize the main window, application state, signals, and interface."""
         super().__init__()
         self.setWindowTitle("اسم‌فامیل | بازی چندنفره")
         self.resize(900, 650)
@@ -37,6 +43,7 @@ class MainWindow(QMainWindow):
         self._build()
 
     def _build(self):
+        """Create the pages, controls, layouts, tables, and button connections."""
         root = QWidget()
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
@@ -148,6 +155,7 @@ class MainWindow(QMainWindow):
         self._style()
 
     def _style(self):
+        """Apply the shared visual styles to the application widgets."""
         self.setStyleSheet("""
             QWidget { font-size:14px; }
             QPushButton { padding:10px; min-height:22px; }
@@ -157,12 +165,15 @@ class MainWindow(QMainWindow):
         """)
 
     def show_create(self):
+        """Display the page used to configure and create a room."""
         self.stack.setCurrentWidget(self.create_page)
 
     def show_join(self):
+        """Display the page used to enter an existing room."""
         self.stack.setCurrentWidget(self.join_page)
 
     def local_ip(self):
+        """Find the local network IP address used by other devices to reach the host."""
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
             s.connect(("192.0.2.1", 80))
@@ -173,6 +184,7 @@ class MainWindow(QMainWindow):
             s.close()
 
     def create_room(self):
+        """Validate host settings, start the room server, and display invitation details."""
         name = self.host_name.text().strip()
         if not name:
             QMessageBox.warning(self, "خطا", "نام میزبان را وارد کنید.")
@@ -202,6 +214,7 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(self.lobby)
 
     def join_room(self):
+        """Validate guest details and connect to the selected host room."""
         name, host, code = self.join_name.text().strip(), self.join_host.text().strip(), self.join_code.text().strip().upper()
         if not name or not host or len(code) != 6:
             QMessageBox.warning(self, "اطلاعات ناقص", "نام، آدرس میزبان و کد ۶ حرفی را وارد کنید.")
@@ -221,6 +234,7 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "اتصال ناموفق", f"اتصال برقرار نشد:\n{exc}")
 
     def handle_network_message(self, msg):
+        """Update the GUI and game state in response to a received network message."""
         typ = msg.get("type")
         if typ == "error":
             QMessageBox.warning(self, "خطا", msg.get("message", "خطای اتصال"))
@@ -265,6 +279,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "ارتباط", msg.get("message", "ارتباط قطع شد."))
 
     def refresh_players(self):
+        """Refresh the lobby player list using the latest connected-player data."""
         if self.is_host and self.server:
             remote = self.server.get_players()
             for p in remote:
@@ -278,6 +293,7 @@ class MainWindow(QMainWindow):
             self.start_button.setEnabled(len(self.players) < self.max_room_players or len(self.players) == self.max_room_players)
 
     def start_game(self):
+        """Check that the host can start the game and begin the first round."""
         if not self.is_host:
             return
         count = len(self.players) + (0 if self.host_plays else 1)
@@ -287,6 +303,7 @@ class MainWindow(QMainWindow):
         self.next_round()
 
     def next_round(self):
+        """Choose a new round letter, reset round answers, and notify all players."""
         if not self.is_host:
             return
         self.letter = random_letter()
@@ -299,9 +316,13 @@ class MainWindow(QMainWindow):
         self.refresh_answers()
 
     def finish_answers(self):
+        """Collect the current player answers and notify the room that submission is complete."""
         data = {}
         for cat in self.categories:
             value = self.inputs[cat].text().strip()
+            if value and not valid_answer(value, self.letter):
+                QMessageBox.warning(self, "پاسخ نامعتبر", f"پاسخ «{value}» باید با حرف «{self.letter}» شروع شود.")
+                return
             data[cat] = value
         if self.is_host:
             self.answers["HOST"] = data
@@ -315,6 +336,7 @@ class MainWindow(QMainWindow):
         self.finish_button.setEnabled(False)
 
     def refresh_answers(self):
+        """Rebuild the answer table from the answers received for the current round."""
         self.answer_table.setRowCount(0)
         for pid, ans in self.answers.items():
             name = self.players.get(pid, {}).get("name", self.player_name if pid == "HOST" else pid)
@@ -326,6 +348,7 @@ class MainWindow(QMainWindow):
                 self.answer_table.setItem(r,2,QTableWidgetItem(value))
 
     def refresh_scores(self):
+        """Rebuild the score table and show score-edit controls to the host."""
         self.score_table.setRowCount(0)
         for pid, p in self.players.items():
             r = self.score_table.rowCount()
@@ -340,6 +363,7 @@ class MainWindow(QMainWindow):
                 self.score_table.setItem(r,2,QTableWidgetItem("—"))
 
     def change_score(self, pid):
+        """Ask the host for a replacement score and broadcast the updated scores."""
         current = self.scores.get(pid,0)
         value, ok = QInputDialog.getInt(self, "تغییر امتیاز", "امتیاز جدید:", current, -9999, 99999)
         if ok:
@@ -349,6 +373,7 @@ class MainWindow(QMainWindow):
                 self.server.broadcast({"type":"scores","scores":self.scores})
 
     def leave_room(self):
+        """Close active network connections, clear room data, and return to the home page."""
         if self.client:
             self.client.close()
             self.client = None
@@ -360,5 +385,6 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(self.home)
 
     def closeEvent(self, event):
+        """Clean up room connections before the main window closes."""
         self.leave_room()
         event.accept()
