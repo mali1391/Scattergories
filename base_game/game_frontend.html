@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esm-Famil Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg1: #0f0c29;
+    --bg2: #302b63;
+    --bg3: #24243e;
+    --accent: #ff6b6b;
+    --accent2: #4ecdc4;
+    --gold: #ffd93d;
+    --green: #27ae60;
+    --red: #e74c3c;
+    --glass: rgba(255, 255, 255, 0.08);
+    --glass-border: rgba(255, 255, 255, 0.15);
+    --text: #f0f0f5;
+    --text-dim: #a0a0b0;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+    background-size: 400% 400%;
+    animation: bgShift 15s ease infinite;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  @keyframes bgShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  .app {
+    width: 100%;
+    max-width: 720px;
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 40px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    animation: fadeIn 0.5s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2.2rem;
+    background: linear-gradient(90deg, var(--accent), var(--gold), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 30px;
+    letter-spacing: 1px;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .field {
+    margin-bottom: 20px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 14px 18px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 2px solid var(--glass-border);
+    border-radius: 12px;
+    color: var(--text);
+    font-size: 1rem;
+    transition: all 0.3s;
+    outline: none;
+  }
+
+  .field input:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 4px rgba(78, 205, 196, 0.15);
+  }
+
+  .field input::placeholder {
+    color: rgba(255, 255, 255, 0.3);
+  }
+
+  .btn {
+    padding: 14px 32px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 0.5px;
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #ff8e53);
+    color: white;
+    box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 35px rgba(255, 107, 107, 0.6);
+  }
+
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+    border: 2px solid var(--glass-border);
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  .btn-center {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .letter-display {
+    text-align: center;
+    font-size: 5rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--gold));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+    margin: 10px 0;
+    text-shadow: 0 0 40px rgba(255, 107, 107, 0.3);
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  .player-name {
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 20px 0 30px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--gold));
+    transition: width 0.4s ease;
+    border-radius: 3px;
+  }
+
+  .answer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .answer-row label {
+    width: 100px;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    font-weight: 600;
+    text-align: right;
+    text-transform: capitalize;
+  }
+
+  .answer-row input {
+    flex: 1;
+    padding: 12px 16px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 2px solid var(--glass-border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 1rem;
+    outline: none;
+    transition: all 0.3s;
+  }
+
+  .answer-row input:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 4px rgba(78, 205, 196, 0.15);
+  }
+
+  .answer-row input.invalid {
+    border-color: var(--red);
+    animation: shake 0.3s;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+    font-size: 0.95rem;
+  }
+
+  th, td {
+    padding: 12px 10px;
+    text-align: center;
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  th {
+    background: rgba(0, 0, 0, 0.25);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+  }
+
+  tr.winner td {
+    background: rgba(255, 217, 61, 0.1);
+    font-weight: 700;
+  }
+
+  tr.winner td:first-child::before {
+    content: '🏆 ';
+  }
+
+  td.invalid-ans {
+    color: var(--red);
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+
+  .score-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--accent2), var(--gold));
+    color: #0f0c29;
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+
+  .winners-banner {
+    text-align: center;
+    padding: 20px;
+    margin-top: 20px;
+    background: linear-gradient(135deg, rgba(255, 217, 61, 0.15), rgba(78, 205, 196, 0.15));
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--gold);
+    animation: glow 2s ease infinite;
+  }
+
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(255, 217, 61, 0.2); }
+    50% { box-shadow: 0 0 40px rgba(255, 217, 61, 0.5); }
+  }
+
+  .error-box {
+    background: rgba(231, 76, 60, 0.1);
+    border: 2px solid var(--red);
+    border-radius: 12px;
+    padding: 15px;
+    margin-top: 15px;
+  }
+
+  .error-box h3 {
+    color: var(--red);
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+  }
+
+  .error-box p {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    margin: 5px 0;
+  }
+
+  .ok-box {
+    background: rgba(39, 174, 96, 0.1);
+    border: 2px solid var(--green);
+    border-radius: 12px;
+    padding: 15px;
+    margin-top: 15px;
+    text-align: center;
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  .hidden { display: none !important; }
+
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: var(--red);
+    color: white;
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-weight: 600;
+    box-shadow: 0 10px 40px rgba(231, 76, 60, 0.5);
+    transition: transform 0.4s ease;
+    z-index: 1000;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 600px) {
+    .app { padding: 24px; }
+    h1 { font-size: 1.6rem; }
+    .letter-display { font-size: 3.5rem; }
+    .answer-row { flex-direction: column; align-items: stretch; gap: 6px; }
+    .answer-row label { width: auto; text-align: left; }
+    table { font-size: 0.8rem; }
+    th, td { padding: 8px 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1>🎯 Esm-Famil Game</h1>
+
+  <!-- SETUP -->
+  <div id="screen-setup">
+    <div class="field">
+      <label>Player names (comma separated)</label>
+      <input id="inp-players" type="text" placeholder="Ali, Sara, Reza">
+    </div>
+    <div class="field">
+      <label>Categories (space separated)</label>
+      <input id="inp-items" type="text" value="name family city food">
+    </div>
+    <div class="field">
+      <label>Game letter (one character)</label>
+      <input id="inp-letter" type="text" maxlength="1" placeholder="A" style="text-align:center;font-size:1.4rem;font-weight:800;text-transform:uppercase;">
+    </div>
+    <div class="btn-center">
+      <button class="btn btn-primary" onclick="startGame()">Start Game</button>
+    </div>
+  </div>
+
+  <!-- TURN -->
+  <div id="screen-turn" class="hidden">
+    <div class="player-name" id="turn-player"></div>
+    <div style="text-align:center;color:var(--text-dim);font-size:0.85rem;text-transform:uppercase;letter-spacing:2px;margin-top:8px;">Letter</div>
+    <div class="letter-display" id="turn-letter"></div>
+    <div class="progress-bar"><div class="progress-fill" id="turn-progress"></div></div>
+    <div id="turn-form"></div>
+    <div class="btn-center">
+      <button class="btn btn-primary" id="btn-submit" onclick="submitTurn()">Submit</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="screen-results" class="hidden">
+    <h2>🏁 Game Results</h2>
+    <table id="results-table"></table>
+    <div id="error-section"></div>
+    <div class="winners-banner" id="winners-banner"></div>
+    <div class="btn-center" style="margin-top:20px;">
+      <button class="btn btn-secondary" onclick="newGame()">New Game</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ============ STATE ============
+  const POINT_UNIQUE = 10;
+  const POINT_SHARED = 5;
+
+  let state = {
+    players: [],
+    items: [],
+    letter: '',
+    answers: {},
+    current: 0
+  };
+
+  // ============ HELPERS ============
+  const $ = id => document.getElementById(id);
+
+  function show(screenId) {
+    ['screen-setup', 'screen-turn', 'screen-results'].forEach(id => {
+      $(id).classList.toggle('hidden', id !== screenId);
+    });
+  }
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function isValidAnswer(answer) {
+    return answer.length > 0 && answer[0].toLowerCase() === state.letter.toLowerCase();
+  }
+
+  // ============ SETUP ============
+  function startGame() {
+    const rawPlayers = $('inp-players').value;
+    const players = rawPlayers.split(',').map(p => p.trim()).filter(Boolean);
+    const items = $('inp-items').value.trim().split(/\s+/).filter(Boolean);
+    const letter = $('inp-letter').value.trim();
+
+    if (players.length === 0) return toast('Enter at least one player.');
+    if (new Set(players).size !== players.length) return toast('Player names must be unique.');
+    if (items.length === 0) return toast('Enter at least one category.');
+    if (letter.length !== 1) return toast('Enter exactly one letter.');
+
+    state = {
+      players,
+      items,
+      letter,
+      answers: {},
+      current: 0
+    };
+
+    renderTurn();
+    show('screen-turn');
+  }
+
+  // ============ TURN ============
+  function renderTurn() {
+    const player = state.players[state.current];
+    $('turn-player').textContent = `${player}'s turn`;
+    $('turn-letter').textContent = state.letter.toUpperCase();
+
+    const progress = (state.current / state.players.length) * 100;
+    $('turn-progress').style.width = progress + '%';
+
+    const form = $('turn-form');
+    form.innerHTML = '';
+    state.items.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'answer-row';
+      row.innerHTML = `
+        <label>${item}</label>
+        <input type="text" id="ans-${idx}" placeholder="${item} starting with '${state.letter}'..." autocomplete="off">
+      `;
+      form.appendChild(row);
+    });
+
+    const isLast = state.current === state.players.length - 1;
+    $('btn-submit').textContent = isLast ? 'Show Results' : 'Submit & Next Player';
+
+    // focus first input
+    setTimeout(() => {
+      const first = form.querySelector('input');
+      if (first) first.focus();
+    }, 50);
+  }
+
+  function submitTurn() {
+    const player = state.players[state.current];
+    const result = {};
+    let allFilled = true;
+
+    state.items.forEach((item, idx) => {
+      const val = $(`ans-${idx}`).value.trim();
+      result[item] = val;
+      if (!val) allFilled = false;
+    });
+
+    if (!allFilled) {
+      if (!confirm('Some fields are empty. Continue anyway?')) return;
+    }
+
+    state.answers[player] = result;
+    state.current++;
+
+    if (state.current < state.players.length) {
+      renderTurn();
+    } else {
+      renderResults();
+      show('screen-results');
+    }
+  }
+
+  // allow Enter to submit
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !$('screen-turn').classList.contains('hidden')) {
+      e.preventDefault();
+      submitTurn();
+    }
+  });
+
+  // ============ SCORING ============
+  function computeScores() {
+    const scores = {};
+    state.players.forEach(p => scores[p] = 0);
+
+    state.items.forEach(item => {
+      const counts = {};
+      state.players.forEach(p => {
+        const a = state.answers[p][item] || '';
+        if (isValidAnswer(a)) {
+          const key = a.toLowerCase();
+          counts[key] = (counts[key] || 0) + 1;
+        }
+      });
+      state.players.forEach(p => {
+        const a = state.answers[p][item] || '';
+        if (isValidAnswer(a)) {
+          const key = a.toLowerCase();
+          scores[p] += counts[key] === 1 ? POINT_UNIQUE : POINT_SHARED;
+        }
+      });
+    });
+
+    return scores;
+  }
+
+  // ============ RESULTS ============
+  function renderResults() {
+    const scores = computeScores();
+    const maxScore = Math.max(...Object.values(scores));
+
+    // sort players by score desc
+    const sorted = [...state.players].sort((a, b) => scores[b] - scores[a]);
+
+    // table
+    const table = $('results-table');
+    let html = '<thead><tr><th>Player</th>';
+    state.items.forEach(item => html += `<th>${item}</th>`);
+    html += '<th>Score</th></tr></thead><tbody>';
+
+    sorted.forEach(p => {
+      const isWinner = scores[p] === maxScore;
+      html += `<tr class="${isWinner ? 'winner' : ''}">`;
+      html += `<td>${p}</td>`;
+      state.items.forEach(item => {
+        const a = state.answers[p][item] || '';
+        const invalid = a && !isValidAnswer(a);
+        html += `<td class="${invalid ? 'invalid-ans' : ''}">${a || '—'}</td>`;
+      });
+      html += `<td><span class="score-badge">${scores[p]}</span></td>`;
+      html += '</tr>';
+    });
+    html += '</tbody>';
+    table.innerHTML = html;
+
+    // errors
+    const errors = [];
+    state.players.forEach(p => {
+      state.items.forEach(item => {
+        const a = state.answers[p][item] || '';
+        if (a && !isValidAnswer(a)) {
+          errors.push({ player: p, item, answer: a });
+        }
+      });
+    });
+
+    const errSection = $('error-section');
+    if (errors.length > 0) {
+      let errHtml = `<div class="error-box"><h3>⚠ Errors (answers must start with '${state.letter.toUpperCase()}')</h3>`;
+      errors.forEach(e => {
+        errHtml += `<p>• <b>${e.player}</b> — ${e.item}: "${e.answer}" doesn't start with '${state.letter.toUpperCase()}'</p>`;
+      });
+      errHtml += '</div>';
+      errSection.innerHTML = errHtml;
+    } else {
+      errSection.innerHTML = `<div class="ok-box">✅ No errors. All answers are correct!</div>`;
+    }
+
+    // winners banner
+    const winners = state.players.filter(p => scores[p] === maxScore);
+    const label = winners.length === 1 ? 'Winner' : 'Winners';
+    const trophy = winners.length === 1 ? '🏆' : '🏆🏆';
+    $('winners-banner').innerHTML = `${trophy} ${label}: ${winners.join(', ')} — ${maxScore} points`;
+  }
+
+  function newGame() {
+    $('inp-players').value = '';
+    $('inp-items').value = 'name family city food';
+    $('inp-letter').value = '';
+    show('screen-setup');
+  }
+</script>
+
+</body>
+</html>
